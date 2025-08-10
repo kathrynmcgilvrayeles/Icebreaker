@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Networking Chat Activity</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the chat bubbles and overall layout */
+        body {
+            font-family: "Inter", sans-serif;
+            background-color: #d2f0f0; /* Lightest brand color for the background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem; /* Added padding for smaller screens */
+            box-sizing: border-box; /* Include padding in element's total width and height */
+        }
+        .phone-mockup {
+            width: 100%;
+            max-width: 800px; /* Doubled max-width for wider appearance */
+            background-color: #ffffff;
+            border-radius: 2rem; /* Rounded corners for the phone mockup */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 700px; /* Adjusted min-height */
+            max-height: 90vh; /* Max height to fit viewport */
+        }
+        .chat-header {
+            background-color: #1f2a52; /* Dark blue brand color for header */
+            color: #ffffff;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.5rem; /* Slightly larger header text */
+            border-top-left-radius: 2rem;
+            border-top-right-radius: 2rem;
+        }
+        .instructions {
+            background-color: #f0f0f0; /* Slightly different background for instructions */
+            color: #2e4d6b; /* Darker blue for text */
+            padding: 0.75rem 1.5rem;
+            text-align: center;
+            font-size: 0.95rem;
+            border-bottom: 1px solid #ccc; /* Subtle separator */
+        }
+        .chat-container {
+            flex-grow: 1;
+            padding: 1.5rem; /* Increased padding inside chat container */
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem; /* Increased gap between messages */
+        }
+        /* Message wrapper controls overall alignment of the image+bubble block */
+        .message-wrapper {
+            display: flex;
+            align-items: flex-start; /* Align items to the top (avatar and bubble content) */
+            gap: 1rem; /* Increased space between image and bubble */
+            width: 100%; /* Ensure wrapper takes full width to allow justification */
+        }
+        .message-wrapper.user {
+            justify-content: flex-end; /* Push the user's image and bubble to the right */
+        }
+        .message-wrapper.ai {
+            justify-content: flex-start; /* Keep the AI's image and bubble to the left */
+        }
+        .profile-pic {
+            width: 75px; /* Keep consistent size for circles */
+            height: 75px;
+            border-radius: 50%; /* Circular images */
+            object-fit: cover;
+            flex-shrink: 0; /* Prevent shrinking */
+            border: 3px solid #00bec7; /* Light blue border */
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15); /* Slightly more prominent shadow */
+        }
+        .message-bubble {
+            max-width: 60%; /* Adjusted max-width for bubbles to make them less wide relative to container */
+            padding: 1rem 1.5rem; /* Increased padding inside bubbles */
+            border-radius: 1.8rem; /* Even more rounded corners for bubbles */
+            position: relative;
+            cursor: pointer; /* Indicate clickability */
+            opacity: 0; /* Hidden by default */
+            transform: translateY(20px); /* Start slightly below */
+            transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            word-wrap: break-word; /* Ensure long words break */
+        }
+        .message-bubble.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .message-bubble.user {
+            background-color: #d2f0f0; /* Lightest brand color for user bubble background */
+            color: #1f2a52; /* Dark blue for user text */
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+        }
+        .message-bubble.ai {
+            background-color: #d9d9d9; /* Light grey for AI bubble background */
+            color: #1f2a52; /* Dark blue for AI text */
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+        }
+        .message-bubble ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .message-bubble ul li {
+            margin-bottom: 0.5rem;
+        }
+        .message-bubble ul li:last-child {
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="phone-mockup">
+        <div class="chat-header">
+            Developing an Icebreaker
+        </div>
+        <div class="instructions">
+            After you have read the chat, <strong>select the chat bubble</strong> to reveal the next part of the conversation.
+        </div>
+        <div class="chat-container" id="chatContainer">
+            <!-- Chat messages will be injected here -->
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = [
+            {
+                speaker: "user",
+                image: "User.png",
+                content: `Suggest two simple questions to ask someone new at a professional networking event.`,
+                heading: "User input"
+            },
+            {
+                speaker: "ai",
+                image: "AI response.png",
+                content: `Here are two simple questions you could use:<ul><li>"What brings you to today's event?"</li><li>"What's one interesting project you're currently currently working on?"</li></ul>`,
+                heading: "AI response"
+            },
+            {
+                speaker: "user",
+                image: "User.png",
+                content: `"That's a good start. Can you make them a bit more specific for someone in the tech industry?"`,
+                heading: "User Refine"
+            },
+            {
+                speaker: "ai",
+                image: "AI response.png",
+                content: `Certainly! For someone in the tech industry, you could try:<ul><li>"What are you hoping to learn or gain from the discussions today, especially with the focus on AI in our field?"</li><li>"Is there a particular tech trend or innovation you're most excited about right now?"</li></ul>`,
+                heading: "AI Response"
+            },
+            {
+                speaker: "user",
+                image: "User.png",
+                content: `"Thanks! Those are much better. Now, can you give me one more that's easy to remember and encourages them to talk about themselves?"`,
+                heading: "User final request"
+            },
+            {
+                speaker: "ai",
+                image: "AI response.png",
+                content: `How about this one?<ul><li>"What's been the most rewarding part of your work in tech recently?"</li></ul>`,
+                heading: "AI Final response"
+            }
+        ];
+
+        let currentMessageIndex = 0;
+        const chatContainer = document.getElementById('chatContainer');
+
+        // Function to create and append a message bubble
+        function createMessageBubble(message) {
+            const wrapper = document.createElement('div');
+            // Add speaker class to wrapper for justification in CSS
+            wrapper.classList.add('message-wrapper', message.speaker);
+
+            const profilePic = document.createElement('img');
+            profilePic.src = message.image;
+            profilePic.alt = `${message.speaker} icon`;
+            profilePic.classList.add('profile-pic');
+
+            const bubble = document.createElement('div');
+            bubble.classList.add('message-bubble', message.speaker);
+            bubble.innerHTML = message.content;
+            
+            // Add initial hidden state for animation
+            bubble.classList.add('opacity-0', 'translate-y-5');
+
+            // Set bubble colors based on speaker
+            if (message.speaker === 'user') {
+                // For user, the picture goes after the bubble to keep the picture on the right when justifying right
+                wrapper.appendChild(bubble);
+                wrapper.appendChild(profilePic);
+            } else {
+                // For AI, picture first, then bubble (default flow)
+                wrapper.appendChild(profilePic);
+                wrapper.appendChild(bubble);
+            }
+
+            // Make the bubble clickable to reveal the next
+            bubble.addEventListener('click', () => {
+                // Only reveal next if this bubble is visible and there are more messages
+                if (bubble.classList.contains('visible') && currentMessageIndex < chatMessages.length) {
+                    displayNextMessage();
+                }
+            });
+
+            chatContainer.appendChild(wrapper);
+
+            // Scroll to the bottom and trigger animation after adding to DOM
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            setTimeout(() => {
+                bubble.classList.remove('opacity-0', 'translate-y-5');
+                bubble.classList.add('visible'); // Add visible class for animation
+            }, 100); // Small delay to ensure CSS transition applies
+        }
+
+        // Function to display the next message
+        function displayNextMessage() {
+            if (currentMessageIndex < chatMessages.length) {
+                createMessageBubble(chatMessages[currentMessageIndex]);
+                currentMessageIndex++;
+            } else {
+                console.log("Conversation ended!");
+            }
+        }
+
+        // Initial display of the first message
+        window.onload = function() {
+            displayNextMessage();
+        };
+    </script>
+</body>
+</html>
